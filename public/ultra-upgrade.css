@@ -1,0 +1,28 @@
+/* PROJECT STRIKE — cinematic tactical UI pass */
+:root{--tactical-glass:rgba(8,14,18,.78);--tactical-line:rgba(169,190,183,.24);--tactical-red:#ed6658;--tactical-ice:#8bd9e2}
+.game-screen{isolation:isolate;background:#070b0d}
+.game-screen:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,#05090c55 0%,transparent 18%,transparent 72%,#05090c77 100%);mix-blend-mode:multiply}
+#viewport{filter:contrast(1.08) saturate(1.12)}
+#viewport canvas{display:block}
+.game-top,.objective,.hud-bottom,.start-overlay,.scoreboard,.ability-hud{z-index:4}
+.game-top>div,.objective,.hud-left,.hud-right,.ability-slot{background:var(--tactical-glass);border-color:var(--tactical-line);backdrop-filter:blur(14px);box-shadow:0 12px 34px #0008}
+.game-top{border-bottom:1px solid #b5c7bf22}
+.game-top b,.round-center span{ text-shadow:0 2px 12px #000}
+.hud-bottom{background:linear-gradient(0deg,#05090df0,#071015b8 70%,transparent);padding-top:24px}
+.hud-left,.hud-right{border:1px solid var(--tactical-line);padding:10px 15px}
+.crosshair i{box-shadow:0 0 2px #000,0 0 5px #fff8}
+.hit-marker{filter:drop-shadow(0 0 7px #ffddd0)}
+.ability-slot{min-width:92px;border:1px solid #91aaa455;transition:border-color .18s,transform .18s}
+.ability-slot b{background:#182427;border-color:#c17c68;color:#ff9b85}
+.ability-slot small{letter-spacing:1px}
+.ability-slot.cooling{border-color:#e46c5c88;opacity:.72}
+.agent-card{background:radial-gradient(ellipse at 50% 35%,#45544d,#11191d 68%);border:1px solid #53615c;transition:transform .22s,border-color .22s,filter .22s}
+.agent-card:hover{transform:translateY(-5px);filter:brightness(1.15)}
+.agent-card.selected{border-color:#f07a67;box-shadow:0 0 0 1px #f07a6744,0 18px 40px #0008}
+.agent-detail{border:1px solid #60716a66;box-shadow:0 16px 45px #0008}
+.agent-detail h3{letter-spacing:1px;text-shadow:0 3px 18px #000}
+.select-heading h2{letter-spacing:-1px}
+.mode-tile,.roster-card,.cosmetic-card{border-color:#53645d66}
+.queue-box,.overlay-card,.score-panel,.modal-card{backdrop-filter:blur(18px);box-shadow:0 30px 100px #000c,inset 0 1px #ffffff12}
+.primary-btn{letter-spacing:1.3px}
+@media(max-width:700px){.ability-slot{min-width:68px;padding:6px}.ability-slot span{font-size:6px}.game-screen:after{opacity:.55}}
