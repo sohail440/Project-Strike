@@ -1,0 +1,16 @@
+[auth]
+enabled = true
+providers = ["email"]
+login_path = "/login"
+
+[db.tables.player_profiles]
+read = "public"
+write = "own"
+
+[db.tables.match_history]
+read = "own"
+write = "own"
+
+[db.tables.party_members]
+read = "public"
+write = "public"
