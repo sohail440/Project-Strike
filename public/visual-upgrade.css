@@ -1,0 +1,22 @@
+/* PROJECT STRIKE visual refresh */
+:root{--strike-red:#ed6658;--strike-ice:#8bc7c4;--strike-line:#52615f}
+.topbar{background:linear-gradient(90deg,#070b10f5,#10191df0 55%,#070b10f5);backdrop-filter:blur(16px);border-bottom-color:#52615f55}
+.hub-shell{background:radial-gradient(ellipse at 75% 4%,#38534a55,transparent 34%),radial-gradient(ellipse at 12% 50%,#172e35 0,transparent 40%),linear-gradient(135deg,#070b10,#111b20 52%,#080d12)}
+.hub-nav{border-bottom-color:#71827a44;gap:clamp(18px,2.7vw,38px)}
+.hub-tab{font-size:12px;letter-spacing:1.8px;transition:color .2s,text-shadow .2s}.hub-tab.active{text-shadow:0 0 18px #ed766755}
+.player-strip,.play-layout,.mode-tile,.quick-links button,.history-wrap,.rank-card,.party-panel,.social-columns>div{box-shadow:0 18px 55px #0003,inset 0 1px #ffffff08;backdrop-filter:blur(8px)}
+.play-layout{border-color:#53645b66;background:linear-gradient(110deg,#0d171b 0%,#152321 58%,#1b2a29 100%);box-shadow:0 28px 85px #0007}
+.play-art{background:radial-gradient(ellipse at 50% 45%,#6d8b70 0,#344d45 25%,#172824 55%,#0b1216 100%)}
+.play-art:before,.play-art:after{opacity:.35}.art-ring{border-color:#d4e6d966;box-shadow:0 0 0 30px #aab8a20d,0 0 0 80px #aab8a20a,0 0 70px #a5c4a033}
+.art-figure{filter:drop-shadow(0 18px 25px #000d) drop-shadow(0 0 24px #7a9b7a22)}
+.mode-tile{min-height:94px;border-radius:3px;background:linear-gradient(145deg,#1a292a,#111a1e);transition:transform .18s,border-color .18s,background .18s;overflow:hidden}
+.mode-tile:hover{transform:translateY(-3px);border-color:#9cae9b}.mode-tile.selected{border-color:#ed7667;box-shadow:0 0 0 1px #ed766733,0 10px 30px #0005;background:linear-gradient(115deg,#382625,#172326)}
+.mode-tile i{color:#8bd0ae;font-weight:800}.mode-tile[data-mode=COMPETITIVE] i,.mode-tile[data-mode=DEATHMATCH] i{color:#8bd0ae}
+.primary-btn{background:linear-gradient(110deg,#e34e46,#f07861);border-color:#f07861;box-shadow:0 8px 30px #e6534933;transition:transform .18s,filter .18s}.primary-btn:hover{filter:brightness(1.13);transform:translateY(-2px)}
+.secondary-btn,.ghost-btn{transition:background .18s,border-color .18s,transform .18s}.secondary-btn:hover,.ghost-btn:hover{border-color:#a3b6a7;background:#1b2b2b}
+.agent-card,.roster-card{box-shadow:0 12px 28px #0005}.agent-card .agent-art,.roster-card .portrait{filter:saturate(1.2)}
+.game-screen{background:#080e12}.game-top{z-index:3}.objective{box-shadow:0 8px 30px #0008;backdrop-filter:blur(12px)}
+#viewport canvas{filter:contrast(1.035) saturate(1.09)}
+.ability-slot{backdrop-filter:blur(10px);box-shadow:0 8px 24px #0007}
+.queue-box{background:linear-gradient(145deg,#142220,#0b1218);border:1px solid #61756a;box-shadow:0 25px 90px #000b}
+@media(max-width:700px){.play-layout{border-left:0;border-right:0}.mode-tile{min-height:82px}.hub-nav{gap:20px}.hub-tab{font-size:10px}}
