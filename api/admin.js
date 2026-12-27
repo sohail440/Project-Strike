@@ -11,7 +11,7 @@ export default async function handler(req,res) {
       const [profiles,matches,usersRes]=await Promise.all([
         db('player_profiles?select=user_id,display_name,player_tag,level,xp,credits,selected_agent,is_banned,ban_reason,created_at&order=created_at.desc&limit=100'),
         db('match_history?select=id,user_id,mode,map_name,result,kills,deaths,played_at&order=played_at.desc&limit=20'),
-        fetch((process.env.SUPABASE_URL||'').replace(/\/+$/,'')+'/auth/v1/admin/users?page=1&per_page=100',{headers:{apikey:process.env.SUPABASE_SECRET_KEY||''}})
+        fetch((process.env.SUPABASE_URL||'').replace(/\/+$/,'')+'/auth/v1/admin/users?page=1&per_page=100',{headers:{apikey:process.env.SUPABASE_SECRET_KEY||'',Authorization:'Bearer '+(process.env.SUPABASE_SECRET_KEY||'')}})
       ]);
       const ud=await usersRes.json().catch(()=>({}));
       if(!usersRes.ok)throw new Error('Could not retrieve account emails from Supabase Auth.');
