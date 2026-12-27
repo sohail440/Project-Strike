@@ -23,3 +23,38 @@ const $=s=>document.querySelector(s);const $$=s=>Array.from(document.querySelect
  $('#refreshRoom').onclick=refresh;
  refresh();setInterval(()=>{if(!document.hidden)refresh()},5000);
 })();
+
+/* Reliable custom-room controls with visible inline feedback. */
+(function repairRoomButtons(){
+ const status=document.querySelector('#roomState'),details=document.querySelector('#roomDetails');
+ const say=s=>{if(status)status.textContent=s};
+ const escRoom=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function showRoom(r){
+  if(!details)return;
+  if(!r){details.innerHTML='<p class="muted">No active room. Create one or join with a code.</p>';say('NOT IN A ROOM');return}
+  say(r.status==='starting'?'MATCH START SIGNAL SENT':'ROOM '+r.room_code);
+  details.innerHTML='<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b style="font-size:24px;letter-spacing:4px">'+escRoom(r.room_code)+'</b><span class="muted">'+escRoom(r.mode)+' · '+r.team_size+'v'+r.team_size+'</span><button id="copyRoomCodeFix" class="ghost-btn">COPY CODE</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0">'+(r.players||[]).map(p=>'<span style="padding:8px 12px;background:#18242b;border:1px solid #40515a">'+(p.user_id===window.strikeCurrentUserId?'YOU':escRoom(p.user_id.slice(0,8)))+' · '+escRoom(p.team)+' · '+(p.ready?'READY':'NOT READY')+'</span>').join('')+'</div><div style="display:flex;gap:10px;flex-wrap:wrap"><button id="roomReadyFix" class="secondary-btn">TOGGLE READY</button><button id="roomStartFix" class="primary-btn" '+(r.host_id!==window.strikeCurrentUserId?'disabled':'')+'>START ROOM</button><button id="roomLeaveFix" class="ghost-btn">LEAVE ROOM</button></div>';
+  details.querySelector('#copyRoomCodeFix').onclick=()=>navigator.clipboard?.writeText(r.room_code).then(()=>say('ROOM CODE COPIED')).catch(()=>say('COPY FAILED'));
+  details.querySelector('#roomReadyFix').onclick=()=>doRoom('ready',{room_id:r.id,ready:!(r.players||[]).find(p=>p.user_id===window.strikeCurrentUserId)?.ready});
+  details.querySelector('#roomStartFix').onclick=()=>doRoom('start',{room_id:r.id});
+  details.querySelector('#roomLeaveFix').onclick=()=>doRoom('leave',{room_id:r.id});
+ }
+ async function doRoom(action,extra={}){
+  say(action==='create'?'CREATING ROOM…':action==='join'?'JOINING ROOM…':action==='ready'?'UPDATING READY STATUS…':action==='start'?'STARTING ROOM…':'UPDATING ROOM…');
+  try{
+   const result=action==='refresh'?await api('/api/rooms'):await api('/api/rooms',{method:'POST',body:JSON.stringify({action,...extra})});
+   showRoom(result.room||null);
+   if(action==='start')say('MATCH START SIGNAL SENT');
+   return result;
+  }catch(err){
+   say('ERROR: '+(err.message||'Room request failed'));
+   if(details)details.innerHTML='<p style="color:#ff8e83">ROOM ERROR: '+escRoom(err.message||'Request failed')+'</p><p class="muted">Try REFRESH. If this continues, send me this exact error.</p>';
+  }
+ }
+ const coop=document.querySelector('#createCoop'),custom=document.querySelector('#createCustom'),join=document.querySelector('#joinRoom'),refresh=document.querySelector('#refreshRoom');
+ if(coop)coop.onclick=()=>doRoom('create',{mode:'COOP'});
+ if(custom)custom.onclick=()=>doRoom('create',{mode:'CUSTOM',team_size:Number(document.querySelector('#customSize')?.value||1)});
+ if(join)join.onclick=()=>doRoom('join',{room_code:document.querySelector('#roomCodeInput')?.value||''});
+ if(refresh)refresh.onclick=()=>doRoom('refresh');
+ window.refreshRoomLobby=()=>doRoom('refresh');
+})();
