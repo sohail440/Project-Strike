@@ -1,4 +1,4 @@
-import { authenticate, db, fail } from './_lib/supabase.js';
+import { authenticate, db, fail } from '../lib/supabase.js';
 export const config = { runtime: 'nodejs' };
 const pair=(a,b)=>a<b?[a,b]:[b,a];
 const enc=s=>encodeURIComponent(String(s));
