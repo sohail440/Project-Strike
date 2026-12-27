@@ -27,8 +27,7 @@ export default async function handler(req, res) {
 
     const db = await fetch(url + '/rest/v1/player_profiles?select=user_id&limit=1', {
       headers: {
-        apikey: secret,
-        Authorization: 'Bearer ' + secret
+        apikey: secret
       }
     });
     if (!db.ok) {
