@@ -1,11 +1,21 @@
-import { db } from 'hatchable';
-export const access = 'user';
-export const methods = ['POST'];
-export default async function(req,res){
- const status=await db.query('SELECT is_banned FROM player_profiles WHERE user_id=$1',[req.user.id]);if(status.rowCount&&status.rows[0].is_banned)return res.status(403).json({error:'Account suspended.'});
- const b=req.body||{},result=b.result==='WIN'?'WIN':'LOSS',mode=String(b.mode||'UNRANKED').slice(0,20),map=String(b.map_name||'DUSTLINE').slice(0,30),kills=Math.max(0,Math.min(1000,Number(b.kills)||0)),deaths=Math.max(0,Math.min(1000,Number(b.deaths)||0));
- const xp=(result==='WIN'?250:100)+kills*5;
- await db.query('INSERT INTO match_history(mode,map_name,result,kills,deaths,assists) VALUES($1,$2,$3,$4,$5,$6)',[mode,map,result,kills,deaths,0]);
- await db.query('UPDATE player_profiles SET xp=xp+$1,level=1+((xp+$1)/1000)::int,credits=credits+$2,updated_at=now() WHERE user_id=$3',[xp,result==='WIN'?150:50,req.user.id]);
- return res.status(201).json({ok:true,xp_earned:xp});
+import { authenticate, db, fail } from './_lib/supabase.js';
+export const config = { runtime: 'nodejs' };
+export default async function handler(req,res){
+  if(req.method!=='POST')return res.status(405).json({error:'Method not allowed.'});
+  const auth=await authenticate(req);if(auth.error)return res.status(auth.status).json({error:auth.error});
+  try{
+    const uid=auth.user.id,b=req.body||{};
+    const p=(await db('player_profiles?select=is_banned&user_id=eq.'+uid+'&limit=1'))[0];
+    if(p?.is_banned)return res.status(403).json({error:'Account suspended.'});
+    const result=b.result==='WIN'?'WIN':'LOSS';
+    const mode=['UNRANKED','COMPETITIVE','DEATHMATCH'].includes(b.mode)?b.mode:'UNRANKED';
+    const map=String(b.map_name||'DUSTLINE').slice(0,30);
+    const kills=Math.max(0,Math.min(100,Math.floor(Number(b.kills)||0)));
+    const deaths=Math.max(0,Math.min(100,Math.floor(Number(b.deaths)||0)));
+    const xp=(result==='WIN'?250:100)+kills*5;
+    await db('match_history',{method:'POST',prefer:'return=minimal',body:{user_id:uid,mode,map_name:map,result,kills,deaths,assists:0}});
+    const current=(await db('player_profiles?select=xp,credits&user_id=eq.'+uid+'&limit=1'))[0];
+    if(current)await db('player_profiles?user_id=eq.'+uid,{method:'PATCH',body:{xp:Number(current.xp||0)+xp,level:1+Math.floor((Number(current.xp||0)+xp)/1000),credits:Number(current.credits||0)+(result==='WIN'?150:50),updated_at:new Date().toISOString()}});
+    return res.status(201).json({ok:true,xp_earned:xp});
+  }catch(e){return fail(res,e);}
 }
