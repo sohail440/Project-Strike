@@ -1,4 +1,4 @@
-import { authenticate, db, fail } from './_lib/supabase.js';
+import { authenticate, db, fail } from '../lib/supabase.js';
 export const config = { runtime: 'nodejs' };
 export default async function handler(req, res) {
   if (!['GET', 'PATCH'].includes(req.method)) return res.status(405).json({ error: 'Method not allowed.' });
