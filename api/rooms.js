@@ -33,7 +33,7 @@ export default async function handler(req,res){
    const ms=await members(r.id),max=r.team_size*2;
    if(ms.length>=max)return res.status(409).json({error:'Room is full.'});
    const alpha=ms.filter(x=>x.team==='alpha').length,beta=ms.filter(x=>x.team==='bravo').length;
-   const team=alpha<=beta?'alpha':'bravo';
+   const team=r.mode==='COOP'?'alpha':(alpha<=beta?'alpha':'bravo');
    await db('game_room_players',{method:'POST',prefer:'return=minimal',body:{room_id:r.id,user_id:uid,team,ready:false}});
    return res.json({ok:true,room:{...r,players:await members(r.id)}});
   }
