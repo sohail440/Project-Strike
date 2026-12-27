@@ -1,80 +1,159 @@
-import { db, events } from 'hatchable';
-export const access = 'user';
-export const methods = ['GET','POST','DELETE'];
+import { authenticate, db, fail } from './_lib/supabase.js';
+export const config = { runtime: 'nodejs' };
 const pair=(a,b)=>a<b?[a,b]:[b,a];
-const notify=async(uid,type,data={})=>{try{await events.publish('user:'+uid,'social_update',{type,...data})}catch{}};
-const presence="CASE WHEN p.last_seen_at > now() - interval '2 minutes' THEN true ELSE false END AS is_online";
-export default async function(req,res){
- const uid=req.user.id;
- const status=await db.query('SELECT is_banned FROM player_profiles WHERE user_id=$1',[uid]);
- if(status.rowCount&&status.rows[0].is_banned)return res.status(403).json({error:'Account suspended.'});
- if(req.method==='GET'){
-  const q=String((req.query||{}).q||'').trim().slice(0,32);
-  await db.query('UPDATE player_profiles SET last_seen_at=now() WHERE user_id=$1',[uid]);
-  const friends=await db.query('SELECT p.user_id,p.display_name,p.player_tag,p.game_id,p.level,'+presence+' FROM player_friends f JOIN player_profiles p ON p.user_id=CASE WHEN f.user_low=$1 THEN f.user_high ELSE f.user_low END WHERE f.user_low=$1 OR f.user_high=$1 ORDER BY p.display_name',[uid]);
-  const incoming=await db.query("SELECT r.id,r.sender_id,r.created_at,p.display_name,p.player_tag,p.game_id,p.level,"+presence+" FROM friend_requests r JOIN player_profiles p ON p.user_id=r.sender_id WHERE r.recipient_id=$1 AND r.status='pending' AND NOT EXISTS(SELECT 1 FROM player_blocks b WHERE (b.blocker_id=$1 AND b.blocked_id=r.sender_id) OR (b.blocker_id=r.sender_id AND b.blocked_id=$1)) ORDER BY r.created_at DESC",[uid]);
-  const outgoing=await db.query("SELECT r.id,r.created_at,p.display_name,p.player_tag,p.game_id,p.level,"+presence+" FROM friend_requests r JOIN player_profiles p ON p.user_id=r.recipient_id WHERE r.sender_id=$1 AND r.status='pending' ORDER BY r.created_at DESC",[uid]);
-  const invites=await db.query("SELECT i.id,i.party_id,i.created_at,p.display_name,p.player_tag,p.game_id,p.level,"+presence+" FROM party_invites i JOIN player_profiles p ON p.user_id=i.sender_id WHERE i.recipient_id=$1 AND i.status='pending' ORDER BY i.created_at DESC",[uid]);
-  const blocked=await db.query('SELECT p.user_id,p.display_name,p.player_tag,p.game_id,p.level FROM player_blocks b JOIN player_profiles p ON p.user_id=b.blocked_id WHERE b.blocker_id=$1 ORDER BY p.display_name',[uid]);
-  const mine=await db.query("SELECT p.id,p.leader_id FROM parties p JOIN party_members m ON m.party_id=p.id WHERE m.user_id=$1 AND p.status='open' LIMIT 1",[uid]);
-  let party=null;
-  if(mine.rowCount){const members=await db.query('SELECT p.user_id,p.display_name,p.player_tag,p.game_id,p.level,'+presence+' FROM party_members m JOIN player_profiles p ON p.user_id=m.user_id WHERE m.party_id=$1 ORDER BY m.joined_at',[mine.rows[0].id]);party={id:mine.rows[0].id,leader_id:mine.rows[0].leader_id,members:members.rows};}
-  let search=[];
-  if(q.length>=2){const s=await db.query("SELECT user_id,display_name,player_tag,game_id,level,"+presence+" FROM player_profiles p WHERE user_id<>$1 AND (display_name ILIKE $2 OR COALESCE(game_id,'') ILIKE $2 OR player_tag ILIKE $2) AND NOT EXISTS(SELECT 1 FROM player_blocks b WHERE (b.blocker_id=$1 AND b.blocked_id=p.user_id) OR (b.blocker_id=p.user_id AND b.blocked_id=$1)) ORDER BY display_name LIMIT 12",[uid,'%'+q+'%']);search=s.rows;}
-  return res.json({friends:friends.rows,incoming:incoming.rows,outgoing:outgoing.rows,invites:invites.rows,blocked:blocked.rows,party,search});
- }
- const b=req.body||{},action=String(b.action||'');
- if(req.method==='DELETE'){
-  if(action==='remove_friend'&&typeof b.target_id==='string'){const target=b.target_id;if(!target||target===uid)return res.status(400).json({error:'Invalid player'});const [lo,hi]=pair(uid,target);await db.query('DELETE FROM player_friends WHERE user_low=$1 AND user_high=$2',[lo,hi]);await notify(target,'friend_removed');return res.json({ok:true});}
-  return res.status(400).json({error:'Unsupported action'});
- }
- if(action==='unblock'){const target=String(b.target_id||'');await db.query('DELETE FROM player_blocks WHERE blocker_id=$1 AND blocked_id=$2',[uid,target]);return res.json({ok:true});}
- if(action==='request'){
-  const target=String(b.target_id||'');if(!target||target===uid)return res.status(400).json({error:'Choose another player'});
-  const exists=await db.query('SELECT 1 FROM player_profiles WHERE user_id=$1',[target]);if(!exists.rowCount)return res.status(404).json({error:'Player profile not found. Ask them to open the game lobby once.'});
-  const blocked=await db.query('SELECT 1 FROM player_blocks WHERE (blocker_id=$1 AND blocked_id=$2) OR (blocker_id=$2 AND blocked_id=$1)',[uid,target]);if(blocked.rowCount)return res.status(403).json({error:'This player is unavailable'});
-  const [lo,hi]=pair(uid,target);const f=await db.query('SELECT 1 FROM player_friends WHERE user_low=$1 AND user_high=$2',[lo,hi]);if(f.rowCount)return res.status(409).json({error:'You are already friends'});
-  const reverse=await db.query("SELECT id FROM friend_requests WHERE sender_id=$1 AND recipient_id=$2 AND status='pending'",[target,uid]);if(reverse.rowCount)return res.status(409).json({error:'This player already sent you a request. Accept it below.'});
-  await db.query("INSERT INTO friend_requests(sender_id,recipient_id,status) VALUES($1,$2,'pending') ON CONFLICT(sender_id,recipient_id) DO UPDATE SET status='pending',created_at=now()",[uid,target]);await notify(target,'friend_request');return res.json({ok:true});
- }
- if(action==='accept'||action==='decline'){
-  const rid=Number(b.request_id),sender=String(b.sender_id||'');if(!Number.isInteger(rid)&&!sender)return res.status(400).json({error:'Invalid request'});
-  const r=Number.isInteger(rid)&&rid>0?await db.query("UPDATE friend_requests SET status=$1 WHERE recipient_id=$2 AND id=$3 AND status='pending' RETURNING sender_id",[action==='accept'?'accepted':'declined',uid,rid]):await db.query("UPDATE friend_requests SET status=$1 WHERE recipient_id=$2 AND sender_id=$3 AND status='pending' RETURNING sender_id",[action==='accept'?'accepted':'declined',uid,sender]);
-  if(!r.rowCount)return res.status(404).json({error:'Request not found or already handled'});
-  if(action==='accept'){const [lo,hi]=pair(uid,r.rows[0].sender_id);await db.query('INSERT INTO player_friends(user_low,user_high) VALUES($1,$2) ON CONFLICT DO NOTHING',[lo,hi]);await notify(r.rows[0].sender_id,'friend_accepted');}
-  return res.json({ok:true});
- }
- if(action==='invite'){
-  const target=String(b.target_id||'');if(!target||target===uid)return res.status(400).json({error:'Choose another player'});
-  const f=await db.query('SELECT 1 FROM player_friends WHERE user_low=$1 AND user_high=$2',[...pair(uid,target)]);if(!f.rowCount)return res.status(403).json({error:'Add this player as a friend first'});
-  const blocked=await db.query('SELECT 1 FROM player_blocks WHERE (blocker_id=$1 AND blocked_id=$2) OR (blocker_id=$2 AND blocked_id=$1)',[uid,target]);if(blocked.rowCount)return res.status(403).json({error:'This player is unavailable'});
-  const current=await db.query("SELECT p.id,p.leader_id FROM parties p JOIN party_members m ON m.party_id=p.id WHERE m.user_id=$1 AND p.status='open' LIMIT 1",[uid]);
-  let partyId;
-  if(current.rowCount){if(current.rows[0].leader_id!==uid)return res.status(403).json({error:'Only the party leader can send invites'});partyId=current.rows[0].id;}
-  else{const created=await db.query("INSERT INTO parties(leader_id,status) VALUES($1,'open') RETURNING id",[uid]);partyId=created.rows[0].id;await db.query('INSERT INTO party_members(party_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[partyId,uid]);}
-  const count=await db.query('SELECT count(*)::int AS n FROM party_members WHERE party_id=$1',[partyId]);if(count.rows[0].n>=5)return res.status(409).json({error:'Party is full (5/5)'});
-  const duplicate=await db.query("SELECT 1 FROM party_members WHERE party_id=$1 AND user_id=$2",[partyId,target]);if(duplicate.rowCount)return res.status(409).json({error:'Player is already in your party'});
-  const pending=await db.query("SELECT 1 FROM party_invites WHERE party_id=$1 AND recipient_id=$2 AND status='pending'",[partyId,target]);if(pending.rowCount)return res.status(409).json({error:'Party invite already sent'});
-  await db.query("INSERT INTO party_invites(sender_id,recipient_id,status,party_id) VALUES($1,$2,'pending',$3)",[uid,target,partyId]);await notify(target,'party_invite');return res.json({ok:true,party_id:partyId});
- }
- if(action==='block'){
-  const target=String(b.target_id||'');if(!target||target===uid)return res.status(400).json({error:'Invalid player'});
-  await db.query('INSERT INTO player_blocks(blocker_id,blocked_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[uid,target]);const [lo,hi]=pair(uid,target);await db.query('DELETE FROM player_friends WHERE user_low=$1 AND user_high=$2',[lo,hi]);await db.query("UPDATE friend_requests SET status='blocked' WHERE (sender_id=$1 AND recipient_id=$2) OR (sender_id=$2 AND recipient_id=$1)",[uid,target]);await db.query("UPDATE party_invites SET status='cancelled' WHERE ((sender_id=$1 AND recipient_id=$2) OR (sender_id=$2 AND recipient_id=$1)) AND status='pending'",[uid,target]);await notify(target,'friend_removed');return res.json({ok:true});
- }
- if(action==='accept_invite'||action==='decline_invite'){
-  const iid=Number(b.invite_id);if(!Number.isInteger(iid)||iid<1)return res.status(400).json({error:'Invalid invite'});
-  const inv=await db.query("SELECT sender_id,party_id FROM party_invites WHERE id=$1 AND recipient_id=$2 AND status='pending'",[iid,uid]);if(!inv.rowCount)return res.status(404).json({error:'Invite not found'});
-  if(action==='decline_invite'){await db.query("UPDATE party_invites SET status='declined' WHERE id=$1",[iid]);await notify(inv.rows[0].sender_id,'party_invite_declined');return res.json({ok:true});}
-  const party=await db.query("SELECT id FROM parties WHERE id=$1 AND status='open'",[inv.rows[0].party_id]);if(!party.rowCount)return res.status(410).json({error:'Party is no longer active'});
-  const count=await db.query('SELECT count(*)::int AS n FROM party_members WHERE party_id=$1',[inv.rows[0].party_id]);if(count.rows[0].n>=5)return res.status(409).json({error:'Party is full'});
-  await db.query('INSERT INTO party_members(party_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING',[inv.rows[0].party_id,uid]);await db.query("UPDATE party_invites SET status='accepted' WHERE id=$1",[iid]);await notify(inv.rows[0].sender_id,'party_joined');return res.json({ok:true});
- }
- if(action==='leave_party'){
-  const mine=await db.query("SELECT p.id,p.leader_id FROM parties p JOIN party_members m ON m.party_id=p.id WHERE m.user_id=$1 AND p.status='open' LIMIT 1",[uid]);if(!mine.rowCount)return res.json({ok:true});
-  const members=await db.query('SELECT user_id FROM party_members WHERE party_id=$1',[mine.rows[0].id]);
-  if(mine.rows[0].leader_id===uid){await db.query("UPDATE parties SET status='closed' WHERE id=$1",[mine.rows[0].id]);await db.query('DELETE FROM party_members WHERE party_id=$1',[mine.rows[0].id]);await db.query("UPDATE party_invites SET status='cancelled' WHERE party_id=$1 AND status='pending'",[mine.rows[0].id]);}
-  else await db.query('DELETE FROM party_members WHERE party_id=$1 AND user_id=$2',[mine.rows[0].id,uid]);
-  for(const m of members.rows)if(m.user_id!==uid)await notify(m.user_id,'party_changed');return res.json({ok:true});
- }
- return res.status(400).json({error:'Unsupported action'});
+const enc=s=>encodeURIComponent(String(s));
+async function profile(uid){return (await db('player_profiles?select=is_banned,ban_reason&user_id=eq.'+enc(uid)+'&limit=1'))[0]||null;}
+async function profiles(ids){
+  const unique=[...new Set(ids.filter(Boolean))];
+  if(!unique.length)return new Map();
+  const rows=await db('player_profiles?select=user_id,display_name,player_tag,game_id,level,last_seen_at&user_id=in.('+unique.join(',')+')');
+  return new Map(rows.map(p=>[p.user_id,p]));
+}
+function online(p){return {...p,is_online:!!p.last_seen_at&&new Date(p.last_seen_at)>new Date(Date.now()-120000)};}
+export default async function handler(req,res){
+  if(!['GET','POST','DELETE'].includes(req.method))return res.status(405).json({error:'Method not allowed.'});
+  const auth=await authenticate(req);if(auth.error)return res.status(auth.status).json({error:auth.error});
+  const uid=auth.user.id;
+  try{
+    const own=await profile(uid);if(own?.is_banned)return res.status(403).json({error:'Account suspended.'});
+    if(req.method==='GET'){
+      const q=String(req.query?.q||'').trim().slice(0,32);
+      await db('player_profiles?user_id=eq.'+enc(uid),{method:'PATCH',body:{last_seen_at:new Date().toISOString()}});
+      const [friendRows,inRows,outRows,inviteRows,blockRows,membership]=await Promise.all([
+        db('player_friends?select=user_low,user_high&or=(user_low.eq.'+uid+',user_high.eq.'+uid+')'),
+        db('friend_requests?select=id,sender_id,created_at&recipient_id=eq.'+uid+'&status=eq.pending&order=created_at.desc'),
+        db('friend_requests?select=id,recipient_id,created_at&sender_id=eq.'+uid+'&status=eq.pending&order=created_at.desc'),
+        db('party_invites?select=id,party_id,sender_id,created_at&recipient_id=eq.'+uid+'&status=eq.pending&order=created_at.desc'),
+        db('player_blocks?select=blocked_id&blocker_id=eq.'+uid),
+        db('party_members?select=party_id&user_id=eq.'+uid)
+      ]);
+      const friendIds=friendRows.map(x=>x.user_low===uid?x.user_high:x.user_low);
+      const [friendsMap,inMap,outMap,inviteMap,blockMap]=await Promise.all([
+        profiles(friendIds),profiles(inRows.map(x=>x.sender_id)),profiles(outRows.map(x=>x.recipient_id)),profiles(inviteRows.map(x=>x.sender_id)),profiles(blockRows.map(x=>x.blocked_id))
+      ]);
+      const friends=friendIds.map(id=>friendsMap.get(id)).filter(Boolean).map(online);
+      const incoming=inRows.map(x=>({...online(inMap.get(x.sender_id)||{}),id:x.id,sender_id:x.sender_id,created_at:x.created_at}));
+      const outgoing=outRows.map(x=>({...online(outMap.get(x.recipient_id)||{}),id:x.id,created_at:x.created_at}));
+      const invites=inviteRows.map(x=>({...online(inviteMap.get(x.sender_id)||{}),id:x.id,party_id:x.party_id,created_at:x.created_at}));
+      const blocked=blockRows.map(x=>blockMap.get(x.blocked_id)).filter(Boolean);
+      let party=null;
+      for(const m of membership){
+        const p=(await db('parties?select=id,leader_id&status=eq.open&id=eq.'+m.party_id+'&limit=1'))[0];
+        if(p){
+          const members=await db('party_members?select=user_id,joined_at&party_id=eq.'+p.id+'&order=joined_at.asc');
+          const mp=await profiles(members.map(x=>x.user_id));
+          party={id:p.id,leader_id:p.leader_id,members:members.map(x=>online(mp.get(x.user_id)||{})).filter(x=>x.user_id)};
+          break;
+        }
+      }
+      let search=[];
+      if(q.length>=2){
+        const params=new URLSearchParams({select:'user_id,display_name,player_tag,game_id,level,last_seen_at',user_id:'neq.'+uid,or:'(display_name.ilike.*'+q+'*,game_id.ilike.*'+q+'*,player_tag.ilike.*'+q+'*)',limit:'12',order:'display_name.asc'});
+        search=(await db('player_profiles?'+params.toString())).map(online);
+        const hidden=new Set([...friendIds,...blockRows.map(x=>x.blocked_id)]);
+        search=search.filter(x=>!hidden.has(x.user_id));
+      }
+      return res.json({friends,incoming,outgoing,invites,blocked,party,search});
+    }
+    const b=req.body||{},action=String(b.action||''),target=String(b.target_id||'');
+    if(req.method==='DELETE'){
+      if(action!=='remove_friend'||!target||target===uid)return res.status(400).json({error:'Invalid player.'});
+      const [lo,hi]=pair(uid,target);
+      await db('player_friends?user_low=eq.'+lo+'&user_high=eq.'+hi,{method:'DELETE'});
+      return res.json({ok:true});
+    }
+    if(action==='unblock'){
+      await db('player_blocks?blocker_id=eq.'+uid+'&blocked_id=eq.'+enc(target),{method:'DELETE'});
+      return res.json({ok:true});
+    }
+    if(action==='request'){
+      if(!target||target===uid)return res.status(400).json({error:'Choose another player.'});
+      if(!(await profile(target)))return res.status(404).json({error:'Player profile not found.'});
+      const [blocks,friend]=await Promise.all([
+        db('player_blocks?select=blocker_id&or=(and(blocker_id.eq.'+uid+',blocked_id.eq.'+target+'),and(blocker_id.eq.'+target+',blocked_id.eq.'+uid+'))'),
+        db('player_friends?select=user_low&user_low=eq.'+pair(uid,target)[0]+'&user_high=eq.'+pair(uid,target)[1])
+      ]);
+      if(blocks.length)return res.status(403).json({error:'This player is unavailable.'});
+      if(friend.length)return res.status(409).json({error:'You are already friends.'});
+      const reverse=await db('friend_requests?select=id&sender_id=eq.'+target+'&recipient_id=eq.'+uid+'&status=eq.pending');
+      if(reverse.length)return res.status(409).json({error:'This player already sent you a request. Accept it below.'});
+      await db('friend_requests?on_conflict=sender_id,recipient_id',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:{sender_id:uid,recipient_id:target,status:'pending',created_at:new Date().toISOString()}});
+      return res.json({ok:true});
+    }
+    if(action==='accept'||action==='decline'){
+      const rid=Number(b.request_id),sender=String(b.sender_id||'');
+      const filter=Number.isInteger(rid)&&rid>0?'id=eq.'+rid:'sender_id=eq.'+enc(sender);
+      const changed=await db('friend_requests?'+filter+'&recipient_id=eq.'+uid+'&status=eq.pending',{method:'PATCH',prefer:'return=representation',body:{status:action==='accept'?'accepted':'declined'}});
+      if(!changed.length)return res.status(404).json({error:'Request not found or already handled.'});
+      if(action==='accept'){
+        const [lo,hi]=pair(uid,changed[0].sender_id);
+        await db('player_friends?on_conflict=user_low,user_high',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:{user_low:lo,user_high:hi}});
+      }
+      return res.json({ok:true});
+    }
+    if(action==='invite'){
+      if(!target||target===uid)return res.status(400).json({error:'Choose another player.'});
+      const [lo,hi]=pair(uid,target);
+      const f=await db('player_friends?select=user_low&user_low=eq.'+lo+'&user_high=eq.'+hi);
+      if(!f.length)return res.status(403).json({error:'Add this player as a friend first.'});
+      const mine=await db('party_members?select=party_id&user_id=eq.'+uid);
+      let party=null;
+      for(const m of mine){party=(await db('parties?select=id,leader_id&status=eq.open&id=eq.'+m.party_id+'&limit=1'))[0];if(party)break;}
+      let partyId;
+      if(party){if(party.leader_id!==uid)return res.status(403).json({error:'Only the party leader can send invites.'});partyId=party.id;}
+      else{
+        const made=await db('parties',{method:'POST',prefer:'return=representation',body:{leader_id:uid,status:'open'}});
+        partyId=made[0].id;
+        await db('party_members?on_conflict=party_id,user_id',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:{party_id:partyId,user_id:uid}});
+      }
+      const members=await db('party_members?select=user_id&party_id=eq.'+partyId);
+      if(members.length>=5)return res.status(409).json({error:'Party is full (5/5).'});
+      if(members.some(x=>x.user_id===target))return res.status(409).json({error:'Player is already in your party.'});
+      const pending=await db('party_invites?select=id&party_id=eq.'+partyId+'&recipient_id=eq.'+target+'&status=eq.pending');
+      if(pending.length)return res.status(409).json({error:'Party invite already sent.'});
+      await db('party_invites',{method:'POST',prefer:'return=minimal',body:{sender_id:uid,recipient_id:target,status:'pending',party_id:partyId}});
+      return res.json({ok:true,party_id:partyId});
+    }
+    if(action==='block'){
+      if(!target||target===uid)return res.status(400).json({error:'Invalid player.'});
+      await db('player_blocks?on_conflict=blocker_id,blocked_id',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:{blocker_id:uid,blocked_id:target}});
+      const [lo,hi]=pair(uid,target);
+      await Promise.all([
+        db('player_friends?user_low=eq.'+lo+'&user_high=eq.'+hi,{method:'DELETE'}),
+        db('friend_requests?or=(and(sender_id.eq.'+uid+',recipient_id.eq.'+target+'),and(sender_id.eq.'+target+',recipient_id.eq.'+uid+'))',{method:'PATCH',body:{status:'blocked'}}),
+        db('party_invites?or=(and(sender_id.eq.'+uid+',recipient_id.eq.'+target+'),and(sender_id.eq.'+target+',recipient_id.eq.'+uid+'))&status=eq.pending',{method:'PATCH',body:{status:'cancelled'}})
+      ]);
+      return res.json({ok:true});
+    }
+    if(action==='accept_invite'||action==='decline_invite'){
+      const iid=Number(b.invite_id);
+      if(!Number.isInteger(iid)||iid<1)return res.status(400).json({error:'Invalid invite.'});
+      const inv=(await db('party_invites?select=id,sender_id,party_id&id=eq.'+iid+'&recipient_id=eq.'+uid+'&status=eq.pending'))[0];
+      if(!inv)return res.status(404).json({error:'Invite not found.'});
+      if(action==='decline_invite'){
+        await db('party_invites?id=eq.'+iid,{method:'PATCH',body:{status:'declined'}});
+        return res.json({ok:true});
+      }
+      const party=(await db('parties?select=id&id=eq.'+inv.party_id+'&status=eq.open'))[0];
+      if(!party)return res.status(410).json({error:'Party is no longer active.'});
+      const members=await db('party_members?select=user_id&party_id=eq.'+inv.party_id);
+      if(members.length>=5)return res.status(409).json({error:'Party is full.'});
+      await db('party_members?on_conflict=party_id,user_id',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:{party_id:inv.party_id,user_id:uid}});
+      await db('party_invites?id=eq.'+iid,{method:'PATCH',body:{status:'accepted'}});
+      return res.json({ok:true});
+    }
+    if(action==='leave_party'){
+      const mine=await db('party_members?select=party_id&user_id=eq.'+uid);
+      let party=null;
+      for(const m of mine){party=(await db('parties?select=id,leader_id&status=eq.open&id=eq.'+m.party_id+'&limit=1'))[0];if(party)break;}
+      if(!party)return res.json({ok:true});
+      if(party.leader_id===uid){
+        await db('parties?id=eq.'+party.id,{method:'PATCH',body:{status:'closed'}});
+        await db('party_members?party_id=eq.'+party.id,{method:'DELETE'});
+        await db('party_invites?party_id=eq.'+party.id+'&status=eq.pending',{method:'PATCH',body:{status:'cancelled'}});
+      } else await db('party_members?party_id=eq.'+party.id+'&user_id=eq.'+uid,{method:'DELETE'});
+      return res.json({ok:true});
+    }
+    return res.status(400).json({error:'Unsupported action.'});
+  }catch(e){return fail(res,e);}
 }
