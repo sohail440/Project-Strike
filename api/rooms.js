@@ -3,7 +3,7 @@ export const config={runtime:'nodejs'};
 const enc=encodeURIComponent;
 const code=()=>Math.random().toString(36).slice(2,8).toUpperCase();
 async function member(room,user){return (await db('game_room_players?select=user_id,team,ready&room_id=eq.'+enc(room)+'&user_id=eq.'+enc(user)+'&limit=1'))[0]||null;}
-async function room(id){return (await db('game_rooms?select=*&id=eq.'+enc(id)+'&status=eq.open&limit=1'))[0]||null;}
+async function room(id){return (await db('game_rooms?select=*&id=eq.'+enc(id)+'&status=neq.closed&limit=1'))[0]||null;}
 async function members(id){return await db('game_room_players?select=user_id,team,ready,joined_at&room_id=eq.'+enc(id)+'&order=joined_at.asc');}
 export default async function handler(req,res){
  if(!['GET','POST'].includes(req.method))return res.status(405).json({error:'Method not allowed.'});
