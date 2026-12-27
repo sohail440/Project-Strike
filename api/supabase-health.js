@@ -32,7 +32,17 @@ export default async function handler(req, res) {
       }
     });
     if (!db.ok) {
-      return res.status(502).json({ ok: false, authConfigured: true, databaseConfigured: false, error: 'Supabase database connection failed. Check the secret key and schema.' });
+      let detail = {};
+      try { detail = await db.json(); } catch (_) {}
+      return res.status(502).json({
+        ok: false,
+        authConfigured: true,
+        databaseConfigured: false,
+        databaseStatus: db.status,
+        databaseCode: typeof detail.code === 'string' ? detail.code : null,
+        databaseMessage: typeof detail.message === 'string' ? detail.message : 'No error message returned',
+        error: 'Supabase database request was rejected. No credentials are included in this diagnostic.'
+      });
     }
 
     return res.status(200).json({
