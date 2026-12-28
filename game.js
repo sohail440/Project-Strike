@@ -329,8 +329,8 @@ function botAI(u,dt){
   d.shoot=profile.fireRate*(.82+Math.random()*.48);
   const rangePenalty=THREE.MathUtils.clamp(dist/Math.max(1,profile.detect),0,1)*.22;
   const hitChance=THREE.MathUtils.clamp(profile.accuracy-rangePenalty,.12,.88);
+  soundShot(!isEnemy,u.position);
   if(Math.random()<hitChance){
-   soundShot(!isEnemy,u.position);
    if(isEnemy)hitPlayer(5+Math.floor(profile.damageRoll*Math.random()));
    else if(target.unit)damageUnit(target.unit,10+Math.floor(profile.damageRoll*.65),true);
   }
