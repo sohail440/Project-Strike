@@ -48,7 +48,7 @@ function initScene(){
 function box(x,y,z,w,h,d,m,collide=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);if(collide)obstacles.push({x,y,z,w,h,d});return o}
 function buildMap(){
  const concrete=mat(0x777d78),dark=mat(0x303a39),sand=mat(0xa1947d),metal=mat(0x465250,.42,.7),yellow=mat(0xb98d43),brick=mat(0x625d52),glass=new THREE.MeshStandardMaterial({color:0x8ca6a1,metalness:.65,roughness:.2,transparent:true,opacity:.38});
- const grain=document.createElement('canvas');grain.width=512;grain.height=512;const gx=grain.getContext('2d');gx.fillStyle='#777d74';gx.fillRect(0,0,512,512);for(let i=0;i<9000;i++){const v=75+Math.random()*65;gx.fillStyle='rgba('+v+','+v+','+Math.max(55,v-8)+','+(Math.random()*.16)+')';gx.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*3,1+Math.random()*3)}const floorTex=new THREE.CanvasTexture(grain);floorTex.wrapS=floorTex.wrapT=THREE.RepeatWrapping;floorTex.repeat.set(8,8);floorTex.colorSpace=THREE.SRGBColorSpace;const floorMat=new THREE.MeshStandardMaterial({color:0x999b91,map:floorTex,roughness:.96});const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),floorMat);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+ const grain=document.createElement('canvas');grain.width=512;grain.height=512;const gx=grain.getContext('2d');gx.fillStyle='#777d74';gx.fillRect(0,0,512,512);for(let i=0;i<9000;i++){const v=75+Math.random()*65;gx.fillStyle='rgba('+v+','+v+','+Math.max(55,v-8)+','+(Math.random()*.16)+')';gx.fillRect(Math.random()*512,Math.random()*512,1+Math.random()*3,1+Math.random()*3)}const floorTex=new THREE.CanvasTexture(grain);floorTex.wrapS=floorTex.wrapT=THREE.RepeatWrapping;floorTex.repeat.set(8,8);floorTex.colorSpace=THREE.SRGBColorSpace;floorTex.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),lowSpecMode?2:8);const floorMat=new THREE.MeshStandardMaterial({color:0x999b91,map:floorTex,roughness:.96});const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),floorMat);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
  const grid=new THREE.GridHelper(100,50,0x9ca397,0x8a9288);grid.position.y=.012;grid.material.opacity=.08;grid.material.transparent=true;scene.add(grid);
  // perimeter and industrial skyline
  box(0,3,-35,72,6,1.2,concrete);box(-36,3,0,1.2,6,72,concrete);box(36,3,0,1.2,6,72,concrete);box(0,3,36,72,6,1.2,concrete);
@@ -122,13 +122,13 @@ function buildWeapon(){
 function createProceduralOperator(team,index){
  const group=new THREE.Group(),palette=[0x52685d,0x454e69,0x6b5145,0x4b6570,0x66516d,0x62634f,0x81513b,0x3e6672,0x527487,0x694654],accent=team==='enemy'?0x653c35:palette[index%palette.length],armor=team==='enemy'?0x252a2d:0x20292b;
  const uniform=mat(accent),vest=mat(armor),dark=mat(0x171e21),skin=mat([0xb58d70,0x80614e,0xc49b7a,0x9b765e][index%4]),metal=mat(0x77817d,.65,.42),visor=mat(team==='enemy'?0xe16b55:0x83c4bd,.28,.25);
- const mesh=(geo,material,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;group.add(m);return m};
- const torso=mesh(new THREE.CapsuleGeometry(.34,.66,6,10),uniform,0,1.08,0);
+ const mesh=(geo,material,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=false;m.receiveShadow=false;group.add(m);return m};
+ const torso=mesh(new THREE.CapsuleGeometry(.34,.66,6,10),uniform,0,1.08,0);torso.castShadow=true;
  mesh(new THREE.BoxGeometry(.64,.58,.34),vest,0,1.16,.055);
  mesh(new THREE.BoxGeometry(.39,.23,.37),dark,0,1.42,.04);
  mesh(new THREE.BoxGeometry(.23,.32,.055),metal,0,1.18,.24);
  for(let n=0;n<3;n++)mesh(new THREE.BoxGeometry(.11,.13,.045),dark,(n-1)*.14,1.12,.275);
- const head=mesh(new THREE.SphereGeometry(.22,16,12),skin,0,1.72,0);
+ const head=mesh(new THREE.SphereGeometry(.22,16,12),skin,0,1.72,0);head.castShadow=true;
  mesh(new THREE.SphereGeometry(.255,16,10,0,Math.PI*2,0,Math.PI*.56),team==='enemy'?mat(0x382b29):mat(index%2?0x293b3c:0x303735),0,1.83,0);
  mesh(new THREE.BoxGeometry(.34,.095,.075),visor,0,1.72,.19);
  mesh(new THREE.BoxGeometry(.3,.1,.12),dark,0,1.61,.17);
