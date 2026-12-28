@@ -112,3 +112,5 @@
 .touch-action-cluster [data-touch=x]{left:159px;bottom:0}
 @media(max-width:700px){.game-top,.hud-bottom{pointer-events:none}.game-top button,.hud-bottom button{pointer-events:auto}.touch-stick-base{width:116px;height:116px}.touch-action-cluster{transform:scale(.88);transform-origin:bottom right;right:10px;bottom:10px}.touch-look-zone{bottom:115px;top:17%}}
 @media(orientation:landscape) and (max-height:520px){.touch-stick-base{width:94px;height:94px;left:14px;bottom:12px}.touch-stick{width:40px;height:40px}.touch-action-cluster{transform:scale(.72);transform-origin:bottom right;right:8px;bottom:6px}.touch-look-zone{bottom:80px;top:10%}.hud-bottom{padding:7px 2% 8px}.game-top{padding:7px 2%}}
+
+#touchControls.disabled .touch-look-zone,#touchControls.disabled .touch-stick-base,#touchControls.disabled .touch-action-cluster button{pointer-events:none;opacity:0}
