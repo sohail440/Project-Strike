@@ -10,7 +10,8 @@ import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/exam
 const $=s=>document.querySelector(s);
 const menu=$('#menu'),game=$('#game'),viewport=$('#viewport'),startOverlay=$('#startOverlay');
 let renderer,composer,scene,camera,active=false,keys={},heldMovement=new Set(),yaw=0,pitch=0,last=performance.now(),sound=true,audioCtx;
-let ammo=30,reserve=120,hp=100,armor=50,kills=0,deaths=0,shots=0,round=1,allyRounds=0,enemyRounds=0,roundLeft=120,roundState='prep',roundClock=0,fireAt=0,reloadAt=0,playerRespawn=0,gameMode='UNRANKED',matchLimit=5;\nlet screenShake=0,moveBob=0,landingPulse=0,damagePulse=0;
+let ammo=30,reserve=120,hp=100,armor=50,kills=0,deaths=0,shots=0,round=1,allyRounds=0,enemyRounds=0,roundLeft=120,roundState='prep',roundClock=0,fireAt=0,reloadAt=0,playerRespawn=0,gameMode='UNRANKED',matchLimit=5;
+let screenShake=0,moveBob=0,landingPulse=0,damagePulse=0;
 let allies=[],enemies=[],allUnits=[],obstacles=[],tracers=[],particles=[],weapon,weaponKick=0,muzzle,muzzleFlash,playerVelocity=new THREE.Vector3(),recoilPitch=0,recoilYaw=0,reloadProgress=0,fireHeld=false,weaponSway=0;
 const ray=new THREE.Raycaster(),clock=new THREE.Clock();
 const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
