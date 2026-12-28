@@ -85,7 +85,7 @@ function buildMap(){
 }
 function buildMapDetails(){
  const steel=mat(0x394847,.48,.72),edge=mat(0x78827a,.4,.68),black=mat(0x171f21,.78,.25),hazard=mat(0xb28a43,.72,.12),glass=new THREE.MeshPhysicalMaterial({color:0x6c9b9d,roughness:.12,metalness:.4,transparent:true,opacity:.42});
- const detailGeometryCache=new Map();const add=(geo,m,x,y,z,rx=0,ry=0,rz=0)=>{const key=geo.type+JSON.stringify(geo.parameters||{});const cached=detailGeometryCache.get(key);if(cached){geo.dispose();geo=cached;}else detailGeometryCache.set(key,geo);const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=false;o.receiveShadow=false;scene.add(o);return o};
+ const detailGeometryCache=new Map(),detailBatches=new Map(),detailTransform=new THREE.Object3D();const add=(geo,m,x,y,z,rx=0,ry=0,rz=0)=>{const key=geo.type+JSON.stringify(geo.parameters||{});const cached=detailGeometryCache.get(key);if(cached){geo.dispose();geo=cached;}else detailGeometryCache.set(key,geo);const batchKey=key+'|'+m.uuid;let batch=detailBatches.get(batchKey);if(!batch){batch={geometry:geo,material:m,matrices:[]};detailBatches.set(batchKey,batch);}detailTransform.position.set(x,y,z);detailTransform.rotation.set(rx,ry,rz);detailTransform.scale.set(1,1,1);detailTransform.updateMatrix();batch.matrices.push(detailTransform.matrix.clone());};
  // Repeated steel ribs, service panels and recessed door frames give the sites real scale.
  for(const z of [-35.58,35.58])for(let x=-33;x<=33;x+=2.6){add(new THREE.BoxGeometry(.075,5.7,.12),edge,x,2.9,z);if(x%5.2<1)add(new THREE.BoxGeometry(2.3,.12,.16),steel,x,5.35,z);}
  for(const x of [-35.58,35.58])for(let z=-33;z<=33;z+=2.6)add(new THREE.BoxGeometry(.12,5.7,.075),edge,x,2.9,z);
@@ -101,6 +101,8 @@ function buildMapDetails(){
  // Floor drain grates and painted hazard chevrons near both site entrances.
  for(const [x,z] of [[-25,-7],[25,-7],[-25,-27],[25,-27]]){add(new THREE.BoxGeometry(2.2,.025,.75),black,x,.025,z);for(let n=0;n<7;n++)add(new THREE.BoxGeometry(.035,.03,.72),edge,x-.9+n*.3,.045,z);}
  for(const x of [-9,9]){add(new THREE.CylinderGeometry(.18,.18,2.5,12),steel,x,1.25,0);add(new THREE.TorusGeometry(.24,.045,8,20),hazard,x,2.4,0,Math.PI/2,0,0);}
+ // Batch repeated static detail meshes into instanced draws to reduce CPU and GPU submissions.
+ for(const batch of detailBatches.values()){const instanced=new THREE.InstancedMesh(batch.geometry,batch.material,batch.matrices.length);instanced.instanceMatrix.setUsage(THREE.StaticDrawUsage);for(let i=0;i<batch.matrices.length;i++)instanced.setMatrixAt(i,batch.matrices[i]);instanced.castShadow=false;instanced.receiveShadow=false;scene.add(instanced);}
 }
 let dustPoints=null,dustPositions=null;
 function buildAtmosphere(){
