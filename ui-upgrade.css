@@ -83,3 +83,12 @@
 @keyframes veilIn{from{opacity:0}to{opacity:1}}
 @keyframes panelIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:700px){.game-top{padding:11px 3%;gap:6px}.round-center{padding:6px 9px}.game-top>div:first-child b{font-size:11px}.game-top>div:first-child small{font-size:6px}.game-stats{display:none}.objective{top:78px;font-size:6px}.hud-bottom{padding:15px 3% 18px}.hud-left,.hud-right{min-width:0;width:39%;padding:10px}.hud-left strong,.hud-right strong{font-size:28px}.hud-center{display:none}.kill-feed{top:112px;right:3%;width:52vw}.kill-entry{font-size:7px;padding:7px}.overlay-card,.combat-panel{padding:24px 19px}.armory-meta span{font-size:6px}.combat-settings label{grid-template-columns:1fr}.pause-actions{flex-direction:column}.pause-actions button{width:100%}}
+
+/* Lobby and screen transition polish */
+.hub-tab,.mode-tile,.quick-links button,.roster-card,.collection-tabs button,.ghost-btn{transition:color .2s ease,border-color .2s ease,background .2s ease,transform .22s ease,box-shadow .22s ease}
+.hub-panel.active{animation:lobbyReveal .28s ease both}
+.mode-tile:hover,.quick-links button:hover,.roster-card:hover{transform:translateY(-3px);border-color:#e87969;box-shadow:0 12px 30px #0005}
+.hub-tab:focus-visible,.mode-tile:focus-visible,.quick-links button:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #e98b78;outline-offset:3px}
+.primary-btn:active,.secondary-btn:active{transform:translateY(1px) scale(.99)}
+@keyframes lobbyReveal{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
