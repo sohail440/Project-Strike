@@ -92,3 +92,23 @@
 .primary-btn:active,.secondary-btn:active{transform:translateY(1px) scale(.99)}
 @keyframes lobbyReveal{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+
+/* Native touch controls: only mounted on touch-capable devices. */
+#touchControls{position:absolute;inset:0;z-index:8;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none}
+.touch-look-zone{position:absolute;left:43%;right:0;top:15%;bottom:132px;pointer-events:auto;touch-action:none}
+.touch-stick-base{position:absolute;left:22px;bottom:24px;width:132px;height:132px;border:1px solid #e8eee44d;border-radius:50%;background:#0a121a66;backdrop-filter:blur(3px);pointer-events:auto;touch-action:none;display:grid;place-items:center}
+.touch-stick-base:after{content:"";position:absolute;inset:17px;border:1px dashed #e8eee42e;border-radius:50%}
+.touch-stick{width:52px;height:52px;border:1px solid #f3e7d8a6;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f0d9c477,#9ba9a566 70%,#26333b99);box-shadow:0 4px 18px #0008;pointer-events:none;transform:translate(0,0)}
+.touch-action-cluster{position:absolute;right:18px;bottom:20px;width:190px;height:220px;pointer-events:none}
+.touch-action-cluster button{position:absolute;pointer-events:auto;touch-action:none;border:1px solid #dbe5dc66;background:#101a20c9;color:#f0f3e9;border-radius:50%;font:800 9px Inter,sans-serif;letter-spacing:.7px;min-width:46px;height:46px;box-shadow:0 4px 14px #0008;backdrop-filter:blur(5px)}
+.touch-action-cluster button:active{background:#b9574dcc;border-color:#ffc0a4;transform:scale(.94)}
+.touch-action-cluster [data-touch=fire]{right:4px;top:0;width:76px;height:76px;border-color:#ef8b78;background:#a6443e99;font-size:11px}
+.touch-action-cluster [data-touch=jump]{right:94px;top:60px}
+.touch-action-cluster [data-touch=reload]{right:5px;top:93px;width:54px;height:54px}
+.touch-action-cluster [data-touch=q]{left:0;bottom:0}
+.touch-action-cluster [data-touch=e]{left:53px;bottom:0}
+.touch-action-cluster [data-touch=c]{left:106px;bottom:0}
+.touch-action-cluster [data-touch=x]{left:159px;bottom:0}
+@media(max-width:700px){.game-top,.hud-bottom{pointer-events:none}.game-top button,.hud-bottom button{pointer-events:auto}.touch-stick-base{width:116px;height:116px}.touch-action-cluster{transform:scale(.88);transform-origin:bottom right;right:10px;bottom:10px}.touch-look-zone{bottom:115px;top:17%}}
+@media(orientation:landscape) and (max-height:520px){.touch-stick-base{width:94px;height:94px;left:14px;bottom:12px}.touch-stick{width:40px;height:40px}.touch-action-cluster{transform:scale(.72);transform-origin:bottom right;right:8px;bottom:6px}.touch-look-zone{bottom:80px;top:10%}.hud-bottom{padding:7px 2% 8px}.game-top{padding:7px 2%}}
