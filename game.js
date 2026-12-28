@@ -97,7 +97,7 @@ function buildMapDetails(){
  for(const [x,z] of [[-25,-7],[25,-7],[-25,-27],[25,-27]]){add(new THREE.BoxGeometry(2.2,.025,.75),black,x,.025,z);for(let n=0;n<7;n++)add(new THREE.BoxGeometry(.035,.03,.72),edge,x-.9+n*.3,.045,z);}
  for(const x of [-9,9]){add(new THREE.CylinderGeometry(.18,.18,2.5,12),steel,x,1.25,0);add(new THREE.TorusGeometry(.24,.045,8,20),hazard,x,2.4,0,Math.PI/2,0,0);}
  // Batch repeated static detail meshes into instanced draws to reduce CPU and GPU submissions.
- for(const batch of detailBatches.values()){const instanced=new THREE.InstancedMesh(batch.geometry,batch.material,batch.matrices.length);instanced.instanceMatrix.setUsage(THREE.StaticDrawUsage);for(let i=0;i<batch.matrices.length;i++)instanced.setMatrixAt(i,batch.matrices[i]);instanced.castShadow=false;instanced.receiveShadow=false;scene.add(instanced);}
+ for(const batch of detailBatches.values()){const instanced=new THREE.InstancedMesh(batch.geometry,batch.material,batch.matrices.length);instanced.instanceMatrix.setUsage(THREE.StaticDrawUsage);for(let i=0;i<batch.matrices.length;i++)instanced.setMatrixAt(i,batch.matrices[i]);instanced.instanceMatrix.needsUpdate=true;instanced.computeBoundingSphere();instanced.computeBoundingBox();instanced.castShadow=false;instanced.receiveShadow=false;scene.add(instanced);}
 }
 let dustPoints=null,dustPositions=null;
 function buildAtmosphere(){
