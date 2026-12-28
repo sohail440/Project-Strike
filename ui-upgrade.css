@@ -1,0 +1,85 @@
+/* PROJECT STRIKE — premium combat interface */
+:root{--ui-accent:#ef6958;--ui-ice:#e8eeeb;--ui-muted:#9aa8ad;--ui-panel:rgba(8,14,18,.94);--ui-line:rgba(205,222,219,.16)}
+#game{isolation:isolate}
+#game:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(180deg,rgba(4,9,13,.5),transparent 23%,transparent 72%,rgba(4,9,13,.22))}
+.game-top,.objective,.crosshair,.hit-marker,.damage-vignette,.hud-bottom,.start-overlay,.scoreboard,.toast,.ability-hud,.kill-feed,.combat-modal{z-index:3}
+.game-top{align-items:center;padding:19px 2.8%;background:linear-gradient(180deg,rgba(4,9,13,.82),transparent);text-shadow:0 2px 12px #000}
+.game-top>div:first-child b{font:800 15px 'Barlow Condensed';letter-spacing:1.8px}
+.game-top>div:first-child small{display:block;margin-top:5px;color:#c1ccc9;font-size:8px;letter-spacing:1.4px}
+.round-center{padding:8px 18px;border:1px solid var(--ui-line);background:rgba(8,14,18,.62);backdrop-filter:blur(12px);text-align:center}
+.round-center span{font:800 25px 'Barlow Condensed';letter-spacing:1.4px}
+.round-center small{display:block;font-size:7px;letter-spacing:1.3px;color:#c0cbc7;margin-top:3px}
+.game-stats{gap:15px;align-items:center}
+.game-stats>span{font-size:7px;letter-spacing:1.2px;color:#9eaaa9}
+.game-stats>span b{display:block;color:#f3f5ee;font:800 19px 'Barlow Condensed';margin-top:3px}
+.score-btn,.exit-btn{background:rgba(9,15,19,.72);border:1px solid var(--ui-line);color:#e9efec;padding:9px 12px;font-size:8px;letter-spacing:1px;cursor:pointer;transition:.2s}
+.score-btn:hover,.exit-btn:hover{border-color:var(--ui-accent);color:#fff}
+.exit-btn{border-color:rgba(239,105,88,.45);color:#f18b7e}
+.objective{top:92px;left:50%;transform:translateX(-50%);padding:8px 15px;background:rgba(7,13,17,.62);border:1px solid rgba(220,230,224,.12);backdrop-filter:blur(8px);font-size:8px;letter-spacing:1.5px;white-space:nowrap}
+.objective i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#ef6958;box-shadow:0 0 12px #ef6958;margin-right:9px}
+.hud-bottom{padding:24px 3.2% 27px;background:linear-gradient(0deg,rgba(4,9,13,.94),rgba(4,9,13,.68) 54%,transparent);align-items:end}
+.hud-left,.hud-right{min-width:190px;padding:13px 16px;background:rgba(8,14,18,.74);border:1px solid var(--ui-line);backdrop-filter:blur(10px)}
+.hud-label,.ammo-label{font-size:8px;letter-spacing:1.9px;color:#a9b6b2}
+.hud-left strong,.hud-right strong{display:block;font:800 34px/.95 'Barlow Condensed';letter-spacing:1px;margin:7px 0}
+.hud-left strong small,.hud-right strong small{font:600 11px Inter;color:#9ba9a5}
+.health-line{height:4px;background:#293333;margin:10px 0 8px;overflow:hidden}
+.health-line i{display:block;height:100%;background:linear-gradient(90deg,#d65b4f,#f1a06b);box-shadow:0 0 12px #e66a55;transition:width .2s}
+.armor-label{font-size:8px;letter-spacing:1.2px;color:#91a4ad}.armor-label b{color:#d9e7eb;margin-left:6px}
+.hud-right{text-align:right;border-color:rgba(230,238,231,.22)}
+.hud-right strong{font-size:40px}
+.reload-hint{font-size:7px;letter-spacing:1.4px;color:#7f918e}
+.hud-center{gap:5px}
+.hud-center span{padding:8px 10px;border:1px solid rgba(225,235,228,.1);background:rgba(8,14,18,.48);font-size:8px;color:#d9e1dc}
+.hud-center small{display:block;font-size:6px;color:#81908d;letter-spacing:1px;margin-top:4px}
+.crosshair{--ch-color:#f3f5ee;--ch-gap:6px;--ch-size:6px;width:calc(var(--ch-gap)*2 + var(--ch-size)*2);height:calc(var(--ch-gap)*2 + var(--ch-size)*2);transition:transform .06s}
+.crosshair i{background:var(--ch-color);box-shadow:0 0 4px #000,0 0 5px color-mix(in srgb,var(--ch-color) 45%,transparent)}
+.crosshair i:nth-child(1){width:2px;height:var(--ch-size);top:0;left:50%;transform:translateX(-50%);margin-top:0}
+.crosshair i:nth-child(2){width:2px;height:var(--ch-size);bottom:0;left:50%;transform:translateX(-50%)}
+.crosshair i:nth-child(3){height:2px;width:var(--ch-size);left:0;top:50%;transform:translateY(-50%)}
+.crosshair i:nth-child(4){height:2px;width:var(--ch-size);right:0;top:50%;transform:translateY(-50%)}
+.crosshair.dot i{display:none}.crosshair.dot:after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:var(--ch-color);left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 5px #000}
+.crosshair.tactical i{border-radius:2px;box-shadow:0 0 0 1px #071014,0 0 7px var(--ch-color)}
+.kill-feed{position:absolute;right:3%;top:135px;width:min(290px,42vw);display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.kill-entry{display:flex;align-items:center;justify-content:flex-end;gap:9px;padding:9px 11px;background:linear-gradient(90deg,transparent,rgba(7,13,17,.88));border-right:2px solid var(--ui-accent);font-size:8px;letter-spacing:.7px;color:#dce5e0;animation:feedIn .24s ease both}
+.kill-entry b{color:#fff}.kill-entry em{font-style:normal;color:#ef8b77;font-size:7px}
+@keyframes feedIn{from{opacity:0;transform:translateX(15px)}to{opacity:1;transform:translateX(0)}}
+.start-overlay{background:rgba(3,8,12,.58);backdrop-filter:blur(7px);animation:veilIn .22s ease}
+.overlay-card{width:min(540px,92vw);padding:34px 38px;background:linear-gradient(145deg,rgba(17,27,31,.98),rgba(7,13,17,.98));border:1px solid rgba(220,232,223,.2);box-shadow:0 24px 90px #0009;text-align:left;animation:panelIn .32s cubic-bezier(.2,.8,.2,1)}
+.overlay-card .eyebrow{font-size:8px;letter-spacing:2px}
+.overlay-card h2{font:900 clamp(36px,5vw,54px)/.95 'Barlow Condensed';letter-spacing:1px;margin:17px 0 9px}
+.overlay-card p{color:#aebbb6;font-size:11px;line-height:1.7}
+.overlay-card>small{display:block;color:#82918c;font-size:7px;line-height:1.8;letter-spacing:.7px;margin-top:14px}
+.armory-strip{margin:20px 0 17px;padding:13px;background:linear-gradient(110deg,#1a282b,#0c151a);border:1px solid rgba(219,231,222,.16)}
+.armory-heading{display:flex;justify-content:space-between;align-items:center;font-size:7px;letter-spacing:1.3px;color:#84938e}
+.armory-heading b{color:#e7a18e}
+.armory-choice{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px;background:#dce6df08;border:1px solid rgba(226,237,228,.2)}
+.weapon-glyph{width:45px;height:38px;display:grid;place-items:center;background:#273638;color:#e9a18b;font:800 23px 'Barlow Condensed'}
+.armory-choice div{flex:1}.armory-choice div b{font:800 14px 'Barlow Condensed';letter-spacing:.8px}
+.armory-choice div small{display:block;margin-top:4px;color:#82928d;font-size:7px;letter-spacing:.7px}
+.armory-choice>strong{font-size:7px;letter-spacing:1px;color:#8ed1a8}
+.armory-meta{display:flex;justify-content:space-between;gap:8px;margin-top:11px;flex-wrap:wrap}
+.armory-meta span{font-size:6px;color:#7f908a;letter-spacing:.8px}.armory-meta b{color:#cbd7d0;margin-left:4px}
+.combat-modal{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:rgba(2,7,10,.76);backdrop-filter:blur(13px);animation:veilIn .2s ease}
+.combat-panel{width:min(520px,94vw);padding:34px;background:linear-gradient(145deg,#152126,#080e12);border:1px solid rgba(218,231,223,.19);box-shadow:0 30px 100px #000b;animation:panelIn .28s cubic-bezier(.2,.8,.2,1)}
+.combat-kicker{font-size:8px;letter-spacing:2px;color:#e58a77}
+.combat-panel h2{font:900 clamp(38px,6vw,58px)/.95 'Barlow Condensed';letter-spacing:1px;margin:16px 0 8px}
+.combat-panel h2 em{font-style:normal;color:var(--ui-accent)}
+.combat-sub{font-size:11px;color:#9caaa5;line-height:1.7}
+.pause-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:24px}
+.pause-actions button{min-height:43px}
+.combat-settings{margin-top:24px;padding-top:18px;border-top:1px solid var(--ui-line)}
+.combat-settings h3{font:700 16px 'Barlow Condensed';letter-spacing:1.3px;margin:0 0 15px}
+.combat-settings label{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:14px;padding:10px 0;border-bottom:1px solid #ffffff10;font-size:8px;letter-spacing:1.2px;color:#aab8b1}
+.combat-settings select{background:#0b1418;border:1px solid #394a4a;color:#e8efea;padding:9px;font:700 9px Inter}
+.combat-settings input{width:100%;accent-color:var(--ui-accent)}
+.result-panel{text-align:center;width:min(570px,94vw)}
+.result-status{font-size:8px;letter-spacing:2.5px;color:#e5a18b;margin-top:24px}
+.result-panel h2{font-size:clamp(58px,9vw,88px);margin:7px 0;color:#f2f4ed}
+.result-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:25px 0}
+.result-stats div{padding:15px 8px;background:#ffffff08;border:1px solid var(--ui-line)}
+.result-stats small{display:block;color:#8b9b94;font-size:7px;letter-spacing:1.2px}
+.result-stats b{display:block;font:800 30px 'Barlow Condensed';margin-top:7px}
+.result-panel .pause-actions{justify-content:center}
+@keyframes veilIn{from{opacity:0}to{opacity:1}}
+@keyframes panelIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:700px){.game-top{padding:11px 3%;gap:6px}.round-center{padding:6px 9px}.game-top>div:first-child b{font-size:11px}.game-top>div:first-child small{font-size:6px}.game-stats{display:none}.objective{top:78px;font-size:6px}.hud-bottom{padding:15px 3% 18px}.hud-left,.hud-right{min-width:0;width:39%;padding:10px}.hud-left strong,.hud-right strong{font-size:28px}.hud-center{display:none}.kill-feed{top:112px;right:3%;width:52vw}.kill-entry{font-size:7px;padding:7px}.overlay-card,.combat-panel{padding:24px 19px}.armory-meta span{font-size:6px}.combat-settings label{grid-template-columns:1fr}.pause-actions{flex-direction:column}.pause-actions button{width:100%}}
