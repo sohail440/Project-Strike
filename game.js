@@ -1,6 +1,4 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/loaders/GLTFLoader.js';
-import { clone as cloneSkinnedModel } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/utils/SkeletonUtils.js';
 import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -16,10 +14,7 @@ let allies=[],enemies=[],allUnits=[],enemyMeshes=[],obstacles=[],tracers=[],part
 const ray=new THREE.Raycaster(),clock=new THREE.Clock();
 let lowSpecMode=false,transientLights=[],lastRoundTimerText='',mobileMoveX=0,mobileMoveY=0;
 const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const operatorModelPaths=['infantry-soldier','winter-soldier','desert-soldier','combat-medic','tank-crewman','military-pilot','radio-operator','field-officer','paratrooper','jungle-scout'].map(n=>'/assets/operators/'+n+'.glb');
-const operatorModels=[];let operatorModelsPromise=null,weaponModel=null,weaponModelPromise=null;
-function loadOperatorModels(){if(operatorModelsPromise)return operatorModelsPromise;const loader=new GLTFLoader();operatorModelsPromise=Promise.allSettled(operatorModelPaths.map((path,i)=>loader.loadAsync(path).then(gltf=>{operatorModels[i]=gltf;return gltf})));return operatorModelsPromise;}
-function loadWeaponModel(){if(weaponModelPromise)return weaponModelPromise;weaponModelPromise=new GLTFLoader().loadAsync('/assets/weapons/assault-rifle.glb').then(gltf=>{weaponModel=gltf;return gltf}).catch(()=>null);return weaponModelPromise;}
+let weaponModel=null;
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),1500)}
 async function enter(){menu.classList.add('hidden');game.classList.remove('hidden');if(renderer)renderer.setAnimationLoop(tick);$('#overlayTitle').textContent='LOADING GAME…';$('#overlayText').textContent='Preparing the arena and weapon.';startOverlay.classList.remove('hidden');initAudio();if(!renderer)initScene();prepareRound();startAmbience();startOverlay.classList.remove('hidden');$('#overlayTitle').textContent='READY UP.';$('#overlayText').textContent='Five operators. Five hostiles. Clear the Dustline sector. Click deploy when ready.'}
 $('#playBtn').onclick=enter;
@@ -173,35 +168,6 @@ function createProceduralOperator(team,index){
 }
 function createOperator(team,index){const unit=createProceduralOperator(team,index);unit.traverse(o=>{if(o.isMesh){o.userData.unit=unit;if(team==='enemy')enemyMeshes.push(o)}});return unit;}
 function removeUnit(unit){scene.remove(unit);unit.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}
-function createOperatorLegacy(team,index){
- const modelIndex=team==='enemy'?(index+5)%10:(selectedAgent+index)%10;
- const gltf=operatorModels[modelIndex];
- if(!gltf)return createProceduralOperator(team,index);
- const group=new THREE.Group(),model=cloneSkinnedModel(gltf.scene);
- const bounds=new THREE.Box3().setFromObject(model),height=Math.max(.1,bounds.max.y-bounds.min.y);
- const scale=1.82/height;model.scale.setScalar(scale);model.position.y=-bounds.min.y*scale;
- model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{m.roughness=Math.max(.55,m.roughness??.8);m.metalness=Math.min(.35,m.metalness??0)})}}});
- group.add(model);
- // Compact original rifle prop, aligned across the operator's chest.
- const rifle=new THREE.Group(),gun=mat(0x20282a,.38,.72),steel=mat(0x56615f,.34,.78),rubber=mat(0x111719,.9);
- const part=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;rifle.add(o);return o};
- part(new THREE.BoxGeometry(.13,.14,.62),gun,0,0,0);
- part(new THREE.BoxGeometry(.09,.09,.42),steel,0,.035,-.47);
- part(new THREE.CylinderGeometry(.025,.025,.48,8),gun,0,.02,-.79).rotation.x=Math.PI/2;
- part(new THREE.BoxGeometry(.12,.22,.16),rubber,0,-.16,.12);
- part(new THREE.BoxGeometry(.1,.18,.13),rubber,0,-.16,-.22);
- rifle.position.set(.26,1.12,.36);rifle.rotation.x=-.08;rifle.rotation.z=-.12;group.add(rifle);
- const mixer=new THREE.AnimationMixer(model),clips=gltf.animations||[];
- const idleClip=clips.find(c=>/idle|stand/i.test(c.name))||clips[0];
- const walkClip=clips.find(c=>/walk/i.test(c.name))||idleClip;
- const runClip=clips.find(c=>/run|sprint/i.test(c.name))||walkClip;
- const actions={idle:idleClip?mixer.clipAction(idleClip):null,walk:walkClip?mixer.clipAction(walkClip):null,run:runClip?mixer.clipAction(runClip):null};
- if(actions.idle)actions.idle.play();
- const bar=new THREE.Mesh(new THREE.PlaneGeometry(.85,.07),new THREE.MeshBasicMaterial({color:team==='enemy'?0xe45b4e:0x5ac49b,side:THREE.DoubleSide}));
- bar.position.y=2.12;group.add(bar);
- group.userData={team,index,hp:100,alive:true,shoot:Math.random()*1.2,think:0,waypoint:new THREE.Vector3(),bar,body:model,respawn:0,damageFlash:0,rig:null,gait:Math.random()*6,prevPos:new THREE.Vector3(),mixer,actions,currentAction:'idle',model:true,modelRoot:model,modelBaseY:model.position.y};
- return group;
-}
 function darkMat(){return mat(0x252c2b)}
 function spawnTeams(){enemyMeshes.length=0;if(gameMode==='PRACTICE'){for(const u of allUnits)removeUnit(u);allUnits=[];allies=[];enemies=[];for(let i=0;i<8;i++){const t=createOperator('enemy',i);t.position.set(-21+(i%4)*14,0,-12-Math.floor(i/4)*13);scene.add(t);enemies.push(t);allUnits.push(t)}return}if(gameMode==='DEATHMATCH'){for(const u of allUnits)removeUnit(u);allUnits=[];allies=[];enemies=[];for(let i=0;i<9;i++){const b=createOperator('enemy',i);b.position.set(-27+(i%3)*27,0,-24+Math.floor(i/3)*18);scene.add(b);enemies.push(b);allUnits.push(b)}return}
  for(const u of allUnits)removeUnit(u);allUnits=[];allies=[];enemies=[];
